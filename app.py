@@ -75,7 +75,6 @@ if run and question:
         ]
         return llm.invoke(messages).content
 
-    # ── Run agents one by one, updating UI after each ──────────────────────────
     st.markdown("### Agents at work...")
 
     p1 = st.empty()
@@ -89,52 +88,62 @@ if run and question:
         f"Question: {question}\n\nData Summary:\n{data_summary}")
     p1.status("🔍 Investigator — done", state="complete")
 
-    p2.status("📊 Statistician — thinking...", state="running")
-    statistician = call_agent(STATISTICIAN_PROMPT,
-        f"Question: {question}\n\nData Summary:\n{data_summary}\n\nInvestigator:\n{investigator}")
-    p2.status("📊 Statistician — done", state="complete")
+    out_of_scope = "outside the scope" in investigator.lower()
 
-    p3.status("🧠 Causal Analyst — thinking...", state="running")
-    causal = call_agent(CAUSAL_ANALYST_PROMPT,
-        f"Question: {question}\n\nData Summary:\n{data_summary}\n\nInvestigator:\n{investigator}\n\nStatistician:\n{statistician}")
-    p3.status("🧠 Causal Analyst — done", state="complete")
-
-    p4.status("🤨 Skeptic — thinking...", state="running")
-    skeptic = call_agent(SKEPTIC_PROMPT,
-        f"Question: {question}\n\nData Summary:\n{data_summary}\n\nInvestigator:\n{investigator}\n\nStatistician:\n{statistician}\n\nCausal Analyst:\n{causal}")
-    p4.status("🤨 Skeptic — done", state="complete")
-
-    p5.status("📝 Reporter — thinking...", state="running")
-    reporter = call_agent(REPORTER_PROMPT,
-        f"Original question: {question}\n\nInvestigator:\n{investigator}\n\nStatistician:\n{statistician}\n\nCausal Analyst:\n{causal}\n\nSkeptic:\n{skeptic}\n\nRemember: end with 'The Confession' that directly answers: {question}")
-    p5.status("📝 Reporter — done", state="complete")
-
-    # ── Display results ────────────────────────────────────────────────────────
-    st.success("Analysis complete!")
-    st.divider()
-
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "🔍 Investigator",
-        "📊 Statistician",
-        "🧠 Causal Analyst",
-        "🤨 Skeptic",
-        "📝 Final Report"
-    ])
-
-    with tab1:
+    if out_of_scope:
+        p2.empty()
+        p3.empty()
+        p4.empty()
+        p5.empty()
+        st.warning("⚠️ This question is outside the scope of this system.")
         st.markdown(investigator)
-    with tab2:
-        st.markdown(statistician)
-    with tab3:
-        st.markdown(causal)
-    with tab4:
-        st.markdown(skeptic)
-    with tab5:
-        st.markdown(reporter)
+
+    else:
+        p2.status("📊 Statistician — thinking...", state="running")
+        statistician = call_agent(STATISTICIAN_PROMPT,
+            f"Question: {question}\n\nData Summary:\n{data_summary}\n\nInvestigator:\n{investigator}")
+        p2.status("📊 Statistician — done", state="complete")
+
+        p3.status("🧠 Causal Analyst — thinking...", state="running")
+        causal = call_agent(CAUSAL_ANALYST_PROMPT,
+            f"Question: {question}\n\nData Summary:\n{data_summary}\n\nInvestigator:\n{investigator}\n\nStatistician:\n{statistician}")
+        p3.status("🧠 Causal Analyst — done", state="complete")
+
+        p4.status("🤨 Skeptic — thinking...", state="running")
+        skeptic = call_agent(SKEPTIC_PROMPT,
+            f"Question: {question}\n\nData Summary:\n{data_summary}\n\nInvestigator:\n{investigator}\n\nStatistician:\n{statistician}\n\nCausal Analyst:\n{causal}")
+        p4.status("🤨 Skeptic — done", state="complete")
+
+        p5.status("📝 Reporter — thinking...", state="running")
+        reporter = call_agent(REPORTER_PROMPT,
+            f"Original question: {question}\n\nInvestigator:\n{investigator}\n\nStatistician:\n{statistician}\n\nCausal Analyst:\n{causal}\n\nSkeptic:\n{skeptic}\n\nRemember: end with 'The Confession' that directly answers: {question}")
+        p5.status("📝 Reporter — done", state="complete")
+
+        st.success("Analysis complete!")
         st.divider()
-        st.download_button(
-            label="Download Report",
-            data=reporter,
-            file_name="data_confessions_report.md",
-            mime="text/markdown"
-        )
+
+        tab1, tab2, tab3, tab4, tab5 = st.tabs([
+            "🔍 Investigator",
+            "📊 Statistician",
+            "🧠 Causal Analyst",
+            "🤨 Skeptic",
+            "📝 Final Report"
+        ])
+
+        with tab1:
+            st.markdown(investigator)
+        with tab2:
+            st.markdown(statistician)
+        with tab3:
+            st.markdown(causal)
+        with tab4:
+            st.markdown(skeptic)
+        with tab5:
+            st.markdown(reporter)
+            st.divider()
+            st.download_button(
+                label="Download Report",
+                data=reporter,
+                file_name="data_confessions_report.md",
+                mime="text/markdown"
+            )

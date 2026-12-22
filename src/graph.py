@@ -77,6 +77,23 @@ CORRELATION:
 - Pearson correlation (precipitation vs crime): {df['precipitation_mm'].corr(df['crime_count']):.3f}
 - Pearson correlation (temperature vs crime): {df['temp_max_c'].corr(df['crime_count']):.3f}
 """
+
+    # Day of week analysis
+    df_temp = df.copy()
+    df_temp['dayofweek'] = pd.to_datetime(df_temp['date']).dt.dayofweek
+    df_temp['is_weekend'] = df_temp['dayofweek'].isin([5, 6])
+
+    weekend = df_temp[df_temp['is_weekend']]
+    weekday = df_temp[~df_temp['is_weekend']]
+
+    summary += f"""
+    DAY OF WEEK:
+    - Avg crimes on weekdays (Mon-Fri): {weekday['crime_count'].mean():.1f}
+    - Avg crimes on weekends (Sat-Sun): {weekend['crime_count'].mean():.1f}
+    - Difference (weekday minus weekend; negative = more crimes on weekends): {weekday['crime_count'].mean() - weekend['crime_count'].mean():+.1f}
+    - Day with most crime: {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][int(df_temp.groupby('dayofweek')['crime_count'].mean().idxmax())]}
+    - Day with least crime: {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][int(df_temp.groupby('dayofweek')['crime_count'].mean().idxmin())]}
+    """
     return summary, df
 
 
