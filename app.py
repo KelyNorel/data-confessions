@@ -10,9 +10,8 @@ sys.path.insert(0, str(Path(__file__).parent.absolute()))
 
 import streamlit as st
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
-from src.graph import get_data_summary
+from src.graph import answer_text, get_data_summary, llm
 from src.prompts import (
     INVESTIGATOR_PROMPT, STATISTICIAN_PROMPT,
     CAUSAL_ANALYST_PROMPT, SKEPTIC_PROMPT, REPORTER_PROMPT
@@ -65,7 +64,6 @@ run = st.button("Run Analysis", type="primary", disabled=not question)
 if run and question:
     st.divider()
 
-    llm = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=4000)
     data_summary, _ = get_data_summary()
 
     def call_agent(system_prompt, user_content):
@@ -73,7 +71,7 @@ if run and question:
             SystemMessage(content=system_prompt + "\n\nBe concise: 300-400 words maximum. No filler, no repetition."),
             HumanMessage(content=user_content)
         ]
-        return llm.invoke(messages).content
+        return answer_text(llm.invoke(messages))
 
     st.markdown("### Agents at work...")
 

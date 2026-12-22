@@ -41,7 +41,21 @@ class AnalysisState(TypedDict):
 
 # ── LLM ───────────────────────────────────────────────────────────────────────
 
-llm = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=4000)
+# claude-sonnet-4-20250514 was retired on 2026-06-15.
+MODEL = "claude-sonnet-5-6"
+# This model always thinks before answering and the thinking counts toward
+# max_tokens, so the limit is well above the length of an agent's answer.
+MAX_TOKENS = 12000
+
+llm = ChatAnthropic(model=MODEL, max_tokens=MAX_TOKENS)
+
+
+def answer_text(response) -> str:
+    """Return only the text of the answer (content can also hold thinking blocks)."""
+    text = str(response.text)
+    if not text.strip():
+        raise RuntimeError(f"Empty answer from {MODEL}: {response.response_metadata.get('stop_reason')}")
+    return text
 
 
 # ── Data summary (loaded once) ─────────────────────────────────────────────────
@@ -114,7 +128,7 @@ Please provide your investigation findings.
 """)
     ]
     response = llm.invoke(messages)
-    return {**state, "investigator": response.content}
+    return {**state, "investigator": answer_text(response)}
 
 
 def run_statistician(state: AnalysisState) -> AnalysisState:
@@ -135,7 +149,7 @@ Please provide your statistical analysis.
 """)
     ]
     response = llm.invoke(messages)
-    return {**state, "statistician": response.content}
+    return {**state, "statistician": answer_text(response)}
 
 
 def run_causal_analyst(state: AnalysisState) -> AnalysisState:
@@ -159,7 +173,7 @@ Please provide your causal analysis.
 """)
     ]
     response = llm.invoke(messages)
-    return {**state, "causal_analyst": response.content}
+    return {**state, "causal_analyst": answer_text(response)}
 
 
 def run_skeptic(state: AnalysisState) -> AnalysisState:
@@ -186,7 +200,7 @@ Please challenge these findings rigorously.
 """)
     ]
     response = llm.invoke(messages)
-    return {**state, "skeptic": response.content}
+    return {**state, "skeptic": answer_text(response)}
 
 
 def run_reporter(state: AnalysisState) -> AnalysisState:
@@ -213,7 +227,7 @@ Please write the final report.
 """)
     ]
     response = llm.invoke(messages)
-    return {**state, "reporter": response.content}
+    return {**state, "reporter": answer_text(response)}
 
 
 # ── Graph ──────────────────────────────────────────────────────────────────────
